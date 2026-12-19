@@ -9,3 +9,4 @@ tunnels.json
 *.bak
 *.png
 !docs/*.png
+!preview.png

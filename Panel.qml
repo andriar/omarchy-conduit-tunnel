@@ -18,8 +18,8 @@ import "Model.js" as Model
 //   header +      : add a tunnel
 Panel {
   id: root
-  moduleName: "conduit.tunnel"
-  ipcTarget: "conduit.tunnel"
+  moduleName: "io.github.andriar.conduit-tunnel"
+  ipcTarget: "io.github.andriar.conduit-tunnel"
   manageIpc: false
 
   readonly property int refreshSec: Math.max(1, Number(setting("refreshIntervalSec", 3)))
@@ -514,9 +514,9 @@ Panel {
   }
 
   // Command line and keybinding access:
-  //   omarchy-shell conduit.tunnel start "<name or id>"
-  //   omarchy-shell conduit.tunnel stop "<name or id>"
-  //   omarchy-shell conduit.tunnel status
+  //   omarchy-shell io.github.andriar.conduit-tunnel start "<name or id>"
+  //   omarchy-shell io.github.andriar.conduit-tunnel stop "<name or id>"
+  //   omarchy-shell io.github.andriar.conduit-tunnel status
   ShellIpc {
     target: root.ipcTarget
 

@@ -634,7 +634,7 @@ Panel {
             font.bold: true
           }
 
-          DotNumeral {
+          ConduitDotNumeral {
             anchors.left: listTitle.right
             anchors.leftMargin: Style.space(12)
             anchors.verticalCenter: parent.verticalCenter
@@ -723,7 +723,7 @@ Panel {
                 onClicked: root.toggleTunnel(row.modelData)
               }
 
-              StatusLED {
+              ConduitStatusLED {
                 id: rowLed
                 anchors.left: parent.left
                 anchors.leftMargin: column.inset
@@ -848,6 +848,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: nameField
             width: parent.width
             enabled: !root.saving
@@ -876,6 +877,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: serverField
             width: parent.width
             enabled: !root.saving
@@ -916,6 +918,7 @@ Panel {
             }
 
             TextField {
+              accent: root.foreground
               id: localField
               width: parent.width
               enabled: !root.saving
@@ -945,6 +948,7 @@ Panel {
             }
 
             TextField {
+              accent: root.foreground
               id: hostField
               width: parent.width
               enabled: !root.saving
@@ -972,6 +976,7 @@ Panel {
             }
 
             TextField {
+              accent: root.foreground
               id: portField
               width: parent.width
               enabled: !root.saving

@@ -642,7 +642,7 @@ Panel {
             pitch: Style.space(3)
             lit: root.foreground
             text: String(Math.min(9, root.upCount))
-            visible: root.tunnels.length > 0
+            visible: root.upCount > 0
           }
 
           PanelActionButton {

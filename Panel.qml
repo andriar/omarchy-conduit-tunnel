@@ -847,8 +847,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: nameField
             width: parent.width
             enabled: !root.saving
@@ -876,8 +875,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: serverField
             width: parent.width
             enabled: !root.saving
@@ -917,8 +915,7 @@ Panel {
               font.pixelSize: Style.font.bodySmall
             }
 
-            TextField {
-              accent: root.foreground
+            ConduitField {
               id: localField
               width: parent.width
               enabled: !root.saving
@@ -947,8 +944,7 @@ Panel {
               font.pixelSize: Style.font.bodySmall
             }
 
-            TextField {
-              accent: root.foreground
+            ConduitField {
               id: hostField
               width: parent.width
               enabled: !root.saving
@@ -975,8 +971,7 @@ Panel {
               font.pixelSize: Style.font.bodySmall
             }
 
-            TextField {
-              accent: root.foreground
+            ConduitField {
               id: portField
               width: parent.width
               enabled: !root.saving

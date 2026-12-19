@@ -559,7 +559,7 @@ Panel {
     bar: root.bar
     text: ""
     active: root.anyUp
-    activeColor: Commons.Color.accent
+    activeColor: root.foreground
     opacity: root.busyId !== "" || root.anyConnecting ? 0.5 : (root.anyUp ? 1.0 : 0.7)
     tooltipText: root.anyUp
       ? strings.t("bar.up").arg(root.upNames.join(", "))
@@ -668,7 +668,8 @@ Panel {
           leftPadding: column.inset
           rightPadding: column.inset
           wrapMode: Text.WordWrap
-          color: root.statusError ? root.urgent : root.foreground
+          color: root.foreground
+          font.bold: root.statusError
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.statusText
@@ -705,24 +706,15 @@ Panel {
               readonly property bool isBusy: root.busyId === modelData.id || st === "connecting"
 
               width: parent.width
-              height: Style.space(52)
+              height: Style.space(60)
               radius: Style.cornerRadius
-              color: row.isUp
-                ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12)
-                : (rowMouse.containsMouse
-                    ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.07)
-                    : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0))
-              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-
-              // An up tunnel carries an accent bar on the left edge.
-              Rectangle {
-                opacity: row.isUp ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
-                width: Style.space(3)
-                height: parent.height
-                radius: width / 2
-                color: Commons.Color.accent
-              }
+              // Monochrome: the status light says up, the row only reacts to the pointer
+              // (hover 6 %, press 12 %, a small squeeze while pressed).
+              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b,
+                rowMouse.pressed ? 0.12 : (rowMouse.containsMouse ? 0.06 : 0))
+              scale: rowMouse.pressed ? 0.985 : 1
+              Behavior on color { ColorAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 90) } }
+              Behavior on scale { NumberAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 120); easing.type: Easing.OutCubic } }
 
               MouseArea {
                 id: rowMouse
@@ -767,7 +759,8 @@ Panel {
                   width: parent.width
                   elide: Text.ElideRight
                   text: root.subtitleOf(row.modelData)
-                  color: row.isUp ? Commons.Color.accent : (root.isProblem(row.modelData) ? root.urgent : root.dim)
+                  color: root.isProblem(row.modelData) ? root.foreground : root.dim
+                  font.bold: root.isProblem(row.modelData)
                   Behavior on color { ColorAnimation { duration: Style.duration(120) } }
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.bodySmall
@@ -1015,7 +1008,8 @@ Panel {
           textFormat: Text.PlainText
           width: parent.width
           wrapMode: Text.WordWrap
-          color: root.urgent
+          color: root.foreground
+          font.bold: true
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.formError

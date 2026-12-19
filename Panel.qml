@@ -102,6 +102,21 @@ Panel {
     return null
   }
 
+  // Number of tunnels that are up, shown as a dot numeral in the header.
+  readonly property int upCount: {
+    var n = 0
+    for (var i = 0; i < tunnels.length; i++) if (Model.stateOf(states[tunnels[i].id]) === "up") n++
+    return n
+  }
+
+  // Status light shape for a tunnel state: a failed tunnel or a busy port is a fault.
+  function ledOf(st) {
+    if (st === "up") return "up"
+    if (st === "connecting") return "connecting"
+    if (st === "failed" || st === "conflict") return "fault"
+    return "down"
+  }
+
   function stateOfId(id) {
     return Model.stateOf(states[id])
   }
@@ -619,6 +634,17 @@ Panel {
             font.bold: true
           }
 
+          DotNumeral {
+            anchors.left: listTitle.right
+            anchors.leftMargin: Style.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            slots: 1
+            pitch: Style.space(3)
+            lit: root.foreground
+            text: String(Math.min(9, root.upCount))
+            visible: root.tunnels.length > 0
+          }
+
           PanelActionButton {
             id: addButton
             anchors.right: parent.right
@@ -705,9 +731,21 @@ Panel {
                 onClicked: root.toggleTunnel(row.modelData)
               }
 
-              Column {
+              StatusLED {
+                id: rowLed
                 anchors.left: parent.left
                 anchors.leftMargin: column.inset
+                anchors.verticalCenter: parent.verticalCenter
+                size: Style.space(14)
+                ink: root.foreground
+                signal: root.urgent
+                state_: root.ledOf(row.st)
+                ambient: root.opened
+              }
+
+              Column {
+                anchors.left: rowLed.right
+                anchors.leftMargin: Style.space(10)
                 anchors.right: controls.left
                 anchors.rightMargin: Style.space(8)
                 anchors.verticalCenter: parent.verticalCenter

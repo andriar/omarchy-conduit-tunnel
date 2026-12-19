@@ -1,5 +1,7 @@
 # Conduit Tunnel
 
+> **Plugin id changed.** The id is now `io.github.andriar.conduit-tunnel` (it was `conduit.tunnel`). If you installed an earlier version, remove the old entry from the bar (`omarchy plugin remove conduit.tunnel`), install again, and `omarchy bar put io.github.andriar.conduit-tunnel`. Your settings under the old id do not carry over.
+
 **An SSH tunnel manager for the [Omarchy](https://omarchy.org) bar.** Keep the port forwards you use every day, such as a database behind a bastion host, one click away: start and stop them, see which are up, copy their address, and get told when one drops.
 
 It turns commands like `ssh -N -L 5432:db.example:5432 user@bastion.example.com` into a list with switches. Each tunnel runs as a `systemd --user` service, so it survives a shell restart and is restarted by systemd when it fails.
@@ -54,14 +56,14 @@ omarchy plugin add https://github.com/andriar/omarchy-conduit-tunnel.git --enabl
 The widget lands on the right side of the bar. Move it where you like:
 
 ```bash
-omarchy bar move conduit.tunnel --after conduit.vpn
+omarchy bar move io.github.andriar.conduit-tunnel --after conduit.vpn
 ```
 
 Update and remove:
 
 ```bash
-omarchy plugin update conduit.tunnel
-omarchy plugin remove conduit.tunnel
+omarchy plugin update io.github.andriar.conduit-tunnel
+omarchy plugin remove io.github.andriar.conduit-tunnel
 ```
 
 Your tunnel list is kept in `~/.config/omarchy-conduit-tunnel/tunnels.json` and is not touched when you remove the widget.
@@ -69,8 +71,8 @@ Your tunnel list is kept in `~/.config/omarchy-conduit-tunnel/tunnels.json` and 
 ### Manual install
 
 ```bash
-git clone https://github.com/andriar/omarchy-conduit-tunnel.git ~/.config/omarchy/plugins/conduit.tunnel
-omarchy plugin enable conduit.tunnel
+git clone https://github.com/andriar/omarchy-conduit-tunnel.git ~/.config/omarchy/plugins/io.github.andriar.conduit-tunnel
+omarchy plugin enable io.github.andriar.conduit-tunnel
 ```
 
 ## Using it
@@ -85,10 +87,10 @@ omarchy plugin enable conduit.tunnel
 ### From the command line
 
 ```bash
-omarchy-shell conduit.tunnel status                 # id, name, state, address, autostart, askpass (tab separated)
-omarchy-shell conduit.tunnel start "Staging database"   # does nothing if it already runs
-omarchy-shell conduit.tunnel stop  "Staging database"
-omarchy-shell conduit.tunnel toggle                 # open or close the popup
+omarchy-shell io.github.andriar.conduit-tunnel status                 # id, name, state, address, autostart, askpass (tab separated)
+omarchy-shell io.github.andriar.conduit-tunnel start "Staging database"   # does nothing if it already runs
+omarchy-shell io.github.andriar.conduit-tunnel stop  "Staging database"
+omarchy-shell io.github.andriar.conduit-tunnel toggle                 # open or close the popup
 ```
 
 Bind any of these to a key in your Hyprland config. Each tunnel is also a normal systemd unit, named `conduit-tunnel-<id>.service`:

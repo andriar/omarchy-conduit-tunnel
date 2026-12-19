@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "conduit.tunnel",
+  "id": "io.github.andriar.conduit-tunnel",
   "name": "Conduit Tunnel",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "author": "andriar",
   "license": "MIT",
   "description": "SSH tunnel manager for the Omarchy bar: start and stop port forwards to databases and other private services, with status, reasons for failures, and drop notifications.",

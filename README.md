@@ -39,7 +39,7 @@ The screenshots use made-up names and addresses.
 
 ## Requirements
 
-- Omarchy with shell plugins (the `omarchy plugin` command) and a `systemd --user` session (Omarchy has both).
+- Omarchy 4.0 or newer, with shell plugins (the `omarchy plugin` command). Tested only on Omarchy 4.0.0-alpha; older releases are untested and a `systemd --user` session (Omarchy has both).
 - The OpenSSH client (`ssh`).
 - A key that works without a prompt: **without a passphrase**, or **loaded in an `ssh-agent`** (see [ssh-agent](#ssh-agent-keys-with-a-passphrase)). The widget runs `ssh` in batch mode, so it cannot ask for a passphrase.
 - `wl-clipboard` for the copy button (optional).

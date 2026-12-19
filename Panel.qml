@@ -553,11 +553,11 @@ Panel {
 
   // ---- bar icon ------------------------------------------------------------
 
-  BarIconButton {
+  ConduitBarIcon {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: ""
+    icon: "tunnel"
     active: root.anyUp
     activeColor: root.foreground
     opacity: root.busyId !== "" || root.anyConnecting ? 0.5 : (root.anyUp ? 1.0 : 0.7)
@@ -645,12 +645,12 @@ Panel {
             visible: root.upCount > 0
           }
 
-          PanelActionButton {
+          ConduitIconButton {
             id: addButton
             anchors.right: parent.right
             anchors.rightMargin: column.inset - Style.space(4)
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "plus"
             tooltipText: strings.t("tip.add")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -774,9 +774,9 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Style.space(8)
 
-                PanelActionButton {
+                ConduitIconButton {
                   anchors.verticalCenter: parent.verticalCenter
-                  iconText: ""
+                  icon: "copy"
                   tooltipText: strings.t("tip.copy")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
@@ -784,9 +784,9 @@ Panel {
                   onClicked: root.copyAddress(row.modelData)
                 }
 
-                PanelActionButton {
+                ConduitIconButton {
                   anchors.verticalCenter: parent.verticalCenter
-                  iconText: ""
+                  icon: "gear"
                   tooltipText: strings.t("tip.settings")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
@@ -812,9 +812,9 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "back"
             tooltipText: strings.t("tip.back")
             foreground: root.foreground
             fontFamily: root.fontFamily

@@ -591,6 +591,8 @@ Panel {
       // The text fields own the keyboard while the form is open.
       blocked: root.view !== "list"
       onCloseRequested: root.close()
+      onMoveRequested: function(dx, dy) { if (blank.visible) blank.actionFocused = true }
+      onActivateRequested: blank.activate()
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Column {
@@ -676,6 +678,8 @@ Panel {
         }
 
         ConduitEmptyState {
+          id: blank
+          onVisibleChanged: actionFocused = false
           visible: root.view === "list" && (!root.loaded || root.tunnels.length === 0)
           width: parent.width
           kind: root.loaded ? "empty" : "loading"

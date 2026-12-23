@@ -3,7 +3,6 @@
   "bar.connecting": "Conduit · Tunnel connecting...",
   "bar.down": "Conduit · No tunnel running",
   "list.title": "SSH tunnels",
-  "list.empty": "No tunnels yet. Click + to add one.",
   "tip.add": "Add a tunnel",
   "tip.copy": "Copy address",
   "tip.settings": "Settings",
@@ -68,5 +67,9 @@
   "paste.err.noForward": "No -L forward found in the command.",
   "paste.err.forward": "Cannot read the forward \"%1\". It should look like [bind:]port:host:port.",
   "notice.loadRepaired": "Your tunnel list could not be read completely. A copy of the file was kept next to it as tunnels.json.bak.<time>.",
-  "val.nameTaken": "Another tunnel already has this name."
+  "val.nameTaken": "Another tunnel already has this name.",
+  "list.loading": "Reading your tunnels…",
+  "list.emptyTitle": "No tunnels yet",
+  "list.emptyHint": "Add one to start it from the bar.",
+  "list.add": "Add a tunnel"
 }

@@ -307,3 +307,26 @@ function detectDrops(tunnels, states, prev, manual, busyId) {
   }
   return dropped
 }
+
+// The popup's list: tunnels that need attention, then the running ones, then the rest, each in
+// the user's own order. `memo` ({}) keeps a tunnel in its section while the popup is open, so a
+// row does not jump away when it is switched. `sectionNow` says where a tunnel belongs right now,
+// or "" when nothing is known about it yet (then it is listed as stopped, without being pinned).
+function arrange(tunnels, sectionNow, memo) {
+  var by = { attention: [], running: [], stopped: [] }
+  tunnels.forEach(function(t) {
+    var s = memo[t.id]
+    if (!s) {
+      s = sectionNow(t)
+      if (s) memo[t.id] = s
+    }
+    by[s || "stopped"].push(t.id)
+  })
+  var items = []
+  ;["attention", "running", "stopped"].forEach(function(name) {
+    if (!by[name].length) return
+    items.push({ type: "section", name: name })
+    by[name].forEach(function(id) { items.push({ type: "row", id: id }) })
+  })
+  return items
+}

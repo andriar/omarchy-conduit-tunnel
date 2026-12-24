@@ -49,6 +49,9 @@ while IFS= read -r key; do
   jq -e --arg k "$key" 'has($k)' i18n/en.json >/dev/null || fail "code uses the string key \"$key\" but en.json does not define it"
 done <<<"$used"
 
+# Layout rules: popup width and the spacing scale.
+scripts/layout-check.sh || fail "Panel.qml breaks the layout rules"
+
 # Shell scripts.
 for s in scripts/*.sh tests/*.sh; do bash -n "$s" || fail "$s has a syntax error"; done
 if command -v shellcheck >/dev/null; then

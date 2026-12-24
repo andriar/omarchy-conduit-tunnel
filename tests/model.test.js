@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const M = new Function(src + "\nreturn { newId, validate, clean, parsePoll, stateOf, isRunning, reasonKey, uptime, address, detectDrops, parseOnline, dueForAutostart, handledThisSession, retryDue, parseSshCommand, looksLikeSsh, shellSplit };")();
+const M = new Function(src + "\nreturn { newId, validate, clean, parsePoll, stateOf, isRunning, reasonKey, uptime, address, detectDrops, parseOnline, dueForAutostart, handledThisSession, retryDue, parseSshCommand, looksLikeSsh, shellSplit, arrange };")();
 
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : fail++; console.log((ok ? "PASS " : "FAIL ") + m + (ok ? "" : `  got ${JSON.stringify(a)} want ${JSON.stringify(b)}`)); };
@@ -293,6 +293,18 @@ for (const no of ["", "user@host", "bastion", "my-ssh-alias", "sshpass -p x ssh 
   eq(M.looksLikeSsh(no), false, "not an ssh paste: " + JSON.stringify(no));
 eq(M.shellSplit("a 'b c' \"d e\" f\\ g"), ["a", "b c", "d e", "f g"], "shellSplit: quotes and escaped space");
 eq(M.shellSplit("a ''"), ["a", ""], "shellSplit: an empty quoted argument is kept");
+
+// the popup list
+{
+  const tunnels = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  let now = { a: "stopped", b: "running", c: "attention" };
+  const memo = {};
+  const read = () => M.arrange(tunnels, (t) => now[t.id], memo).map((x) => x.name || x.id);
+  eq(read(), ["attention", "c", "running", "b", "stopped", "a"], "list: faults first, then running");
+  now = { a: "running", b: "stopped", c: "stopped" };
+  eq(read(), ["attention", "c", "running", "b", "stopped", "a"], "list: a row stays put while open");
+  eq(M.arrange(tunnels, () => "", {}).map((x) => x.name || x.id), ["stopped", "a", "b", "c"], "list: nothing known yet");
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

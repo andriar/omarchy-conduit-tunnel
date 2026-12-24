@@ -14,7 +14,7 @@ Part of the **Conduit** family, with [Conduit VPN](https://github.com/andriar/om
 
 <table>
   <tr>
-    <td align="center"><img src="docs/list.png" alt="The tunnel list: one tunnel up with its address and time online, two stopped" width="420"></td>
+    <td align="center"><img src="docs/list.png" alt="The tunnel list: one tunnel that needs attention with the reason, one running with its time online and address, one not running" width="420"></td>
     <td align="center"><img src="docs/edit.png" alt="Editing a tunnel: name, SSH server, local port, remote host and port, with a summary line and a delete button" width="420"></td>
   </tr>
   <tr>
@@ -78,6 +78,7 @@ omarchy plugin enable io.github.andriar.conduit-tunnel
 ## Using it
 
 1. Click the arrows icon in the bar to open the list.
+   By keyboard: Up and Down choose a tunnel, Enter switches it, Right opens its settings, `c` copies its address, `a` adds one.
 2. **+** adds a tunnel. Fill in a name, the SSH server (`user@host` or a `Host` from `~/.ssh/config`), the local port to listen on, and the host and port to reach from the SSH server. Press **Save & Start**.
 3. The switch starts and stops a tunnel. Point your database client at `127.0.0.1:<local port>`.
 4. The gear edits or deletes a tunnel, and holds the **Start automatically** switch.

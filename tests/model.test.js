@@ -299,11 +299,11 @@ eq(M.shellSplit("a ''"), ["a", ""], "shellSplit: an empty quoted argument is kep
   const tunnels = [{ id: "a" }, { id: "b" }, { id: "c" }];
   let now = { a: "stopped", b: "running", c: "attention" };
   const memo = {};
-  const read = () => M.arrange(tunnels, (t) => now[t.id], memo).map((x) => x.name || x.id);
-  eq(read(), ["attention", "c", "running", "b", "stopped", "a"], "list: faults first, then running");
+  const read = () => M.arrange(tunnels, (t) => now[t.id], memo).map((x) => (x.first ? "[" : "") + x.id + (x.last ? "]" : ""));
+  eq(read(), ["[c]", "[b", "a]"], "list: faults first, then running");
   now = { a: "running", b: "stopped", c: "stopped" };
-  eq(read(), ["attention", "c", "running", "b", "stopped", "a"], "list: a row stays put while open");
-  eq(M.arrange(tunnels, () => "", {}).map((x) => x.name || x.id), ["stopped", "a", "b", "c"], "list: nothing known yet");
+  eq(read(), ["[c]", "[b", "a]"], "list: a row stays put while open");
+  eq(M.arrange(tunnels, () => "", {}).map((x) => x.id), ["a", "b", "c"], "list: nothing known yet");
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

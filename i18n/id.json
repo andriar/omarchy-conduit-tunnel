@@ -25,10 +25,10 @@
   "form.name": "Nama",
   "form.namePlaceholder": "Database staging",
   "form.server": "Server SSH",
-  "form.serverPlaceholder": "user@bastion.example.com, atau tempel perintah ssh -L",
+  "form.serverPlaceholder": "user@host, atau tempel ssh -L",
   "form.localPort": "Port lokal",
   "form.remoteHostPlaceholder": "db.internal.example",
-  "form.summary": "127.0.0.1:%1 → %2:%3 lewat %4",
+  "form.summary": "127.0.0.1:%1 → %2:%3",
   "val.name": "Isi nama (maksimal 40 karakter).",
   "val.target": "Isi server SSH sebagai user@host, atau Host dari ~/.ssh/config.",
   "val.localPort": "Port lokal harus angka 1024 sampai 65535.",
@@ -68,10 +68,8 @@
   "list.emptyTitle": "Belum ada tunnel",
   "list.emptyHint": "Tambahkan satu supaya bisa dinyalakan dari bar.",
   "list.add": "Tambah tunnel",
-  "list.ofRunning": "dari %1 berjalan",
-  "section.attention": "Perlu perhatian",
-  "section.running": "Berjalan",
-  "section.stopped": "Tidak berjalan",
-  "form.connection": "Koneksi",
-  "form.remote": "Tujuan"
+  "form.remote": "Tujuan",
+  "list.count": "%1 dari %2 berjalan",
+  "state.upFor": "Aktif %1",
+  "state.stopping": "Menghentikan..."
 }

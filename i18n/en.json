@@ -25,10 +25,10 @@
   "form.name": "Name",
   "form.namePlaceholder": "Staging database",
   "form.server": "SSH server",
-  "form.serverPlaceholder": "user@bastion.example.com, or paste an ssh -L command",
+  "form.serverPlaceholder": "user@host, or paste ssh -L",
   "form.localPort": "Local port",
   "form.remoteHostPlaceholder": "db.internal.example",
-  "form.summary": "127.0.0.1:%1 → %2:%3 via %4",
+  "form.summary": "127.0.0.1:%1 → %2:%3",
   "val.name": "Enter a name (up to 40 characters).",
   "val.target": "Enter the SSH server as user@host, or a Host from ~/.ssh/config.",
   "val.localPort": "The local port must be a number from 1024 to 65535.",
@@ -68,10 +68,8 @@
   "list.emptyTitle": "No tunnels yet",
   "list.emptyHint": "Add one to start it from the bar.",
   "list.add": "Add a tunnel",
-  "list.ofRunning": "of %1 running",
-  "section.attention": "Needs attention",
-  "section.running": "Running",
-  "section.stopped": "Not running",
-  "form.connection": "Connection",
-  "form.remote": "Remote"
+  "form.remote": "Remote",
+  "list.count": "%1 of %2 running",
+  "state.upFor": "Up %1",
+  "state.stopping": "Stopping..."
 }

@@ -39,7 +39,7 @@
   "form.saving": "Saving...",
   "form.save": "Save",
   "form.delete": "Delete",
-  "form.deleteConfirm": "Sure? Click again",
+  "form.deleteConfirm": "Sure?",
   "notice.copied": "Copied %1",
   "notice.droppedTitle": "Tunnel dropped",
   "notice.dropped": "%1 dropped. %2",

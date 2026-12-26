@@ -69,12 +69,9 @@ Panel {
 
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
-  readonly property color dim: Qt.darker(foreground, 1.55)
-  // Words are set in a sans; addresses and ports keep the bar's monospace.
   readonly property string fontFamily: "Adwaita Sans"
-  readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family
 
-  // The list view: sections and rows (see Model.arrange), and the tunnel the keyboard is on.
+  // The list view: rows in their groups (see Model.arrange), and the tunnel the keyboard is on.
   property var placeMemo: ({})
   property string cursorId: ""
   readonly property var items: Model.arrange(tunnels, function(t) {
@@ -82,7 +79,7 @@ Panel {
     if (isProblem(t)) return "attention"
     return Model.isRunning(stateOfId(t.id)) ? "running" : "stopped"
   }, placeMemo)
-  readonly property var rowIds: items.filter(function(x) { return x.type === "row" }).map(function(x) { return x.id })
+  readonly property var rowIds: items.map(function(x) { return x.id })
 
   readonly property var upNames: {
     var names = []
@@ -114,19 +111,11 @@ Panel {
     return null
   }
 
-  // Number of tunnels that are up, shown as a dot numeral in the header.
+  // Number of tunnels that are up, shown in the header.
   readonly property int upCount: {
     var n = 0
     for (var i = 0; i < tunnels.length; i++) if (Model.stateOf(states[tunnels[i].id]) === "up") n++
     return n
-  }
-
-  // Status light shape for a tunnel state: a failed tunnel or a busy port is a fault.
-  function ledOf(st) {
-    if (st === "up") return "up"
-    if (st === "connecting") return "connecting"
-    if (st === "failed" || st === "conflict") return "fault"
-    return "down"
   }
 
   function stateOfId(id) {
@@ -155,16 +144,19 @@ Panel {
     return text
   }
 
-  // The second line of a row: words, and the address set apart in monospace.
+  // What a row says about its tunnel: the port and how long it is up, or in words what went wrong.
   function detailOf(t) {
     var s = root.states[t.id]
     var st = Model.stateOf(s)
     var why = root.reasonText(t, s)
-    if (st === "up") return { text: root.uptimeText(s) || strings.t("state.connected"), address: Model.address(t) }
-    if (st === "failed") return { text: why !== "" ? why : strings.t("state.failed"), address: "" }
-    if (st === "conflict") return { text: strings.t("state.portBusy").arg(t.localPort), address: "" }
-    if (st === "connecting") return why !== "" ? { text: why, address: "" } : { text: strings.t("state.connecting"), address: Model.address(t) }
-    return { text: "", address: Model.address(t) }
+    var port = ":" + t.localPort
+    if (st === "failed") return why !== "" ? why : strings.t("state.failed")
+    if (st === "conflict") return strings.t("state.portBusy").arg(t.localPort)
+    if (st === "connecting" || root.busyId === t.id) return why !== "" ? why : strings.t(st === "up" ? "state.stopping" : "state.connecting")
+    if (st !== "up") return port
+    var u = Model.uptime(Math.floor(root.nowMs / 1000), s ? s.since : 0)
+    var time = root.uptimeText(s)
+    return port + " · " + (time === "" ? strings.t("state.connected") : u.key === "time.justNow" ? time : strings.t("state.upFor").arg(time))
   }
 
   function moveCursor(dy) {
@@ -267,7 +259,7 @@ Panel {
   function copyAddress(t) {
     var addr = Model.address(t)
     Quickshell.execDetached(["wl-copy", addr])
-    root.notify("Conduit", strings.t("notice.copied").arg(addr), false, 2000)
+    root.setStatus(strings.t("notice.copied").arg(addr), false)
   }
 
   // ---- add / edit ----------------------------------------------------------
@@ -313,7 +305,7 @@ Panel {
     var server = String(serverFieldItem.text).trim()
     var host = String(hostFieldItem.text).trim()
     if (server === "" || host === "" || String(localFieldItem.text) === "" || String(portFieldItem.text) === "") return ""
-    return strings.t("form.summary").arg(localFieldItem.text).arg(host).arg(portFieldItem.text).arg(server)
+    return strings.t("form.summary").arg(localFieldItem.text).arg(host).arg(portFieldItem.text)
   }
 
   // The SSH server field got a whole `ssh -L ...` command: read it into the fields.
@@ -591,16 +583,16 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    padding: Style.space(24)
-    contentWidth: panel.fittedContentWidth(Style.space(432))
+    padding: Style.space(15)
+    contentWidth: panel.fittedContentWidth(Style.space(351))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(552))
 
     content: PanelKeyCatcher {
       id: keyCatcher
-      property alias nameField: nameField
-      property alias serverField: serverField
-      property alias localField: localField
-      property alias hostField: hostField
+      property alias nameField: nameRow.field
+      property alias serverField: serverRow.field
+      property alias localField: localRow.field
+      property alias hostField: hostRow.field
       property alias portField: portField
       implicitHeight: column.implicitHeight
       anchors.fill: parent
@@ -608,14 +600,14 @@ Panel {
       blocked: root.view !== "list"
       onCloseRequested: root.close()
       onMoveRequested: function(dx, dy) {
-        if (blank.visible) { blank.actionFocused = true; return }
+        if (blank.needed) { blank.actionFocused = true; return }
         // Right opens the settings of the selected tunnel.
         if (dx > 0 && root.cursorId !== "") root.openEdit(root.cursorId)
         else if (dy !== 0) root.moveCursor(dy)
       }
       onActivateRequested: {
         var t = root.tunnelById(root.cursorId)
-        if (blank.visible) blank.activate()
+        if (blank.needed) blank.activate()
         else if (t) root.toggleTunnel(t)
       }
       onTextKey: function(key) {
@@ -628,8 +620,7 @@ Panel {
       Column {
         id: column
         width: parent.width
-        // The panel's padding is the only inset: everything starts at the same edge.
-        spacing: Style.space(18)
+        spacing: Style.space(12)
 
         // A short fade when the view changes (list <-> add/edit), so the swap is not a hard cut.
         Connections {
@@ -647,50 +638,16 @@ Panel {
 
         // ================= list view =================
 
-        Item {
+        ConduitHeader {
+          id: listHeader
           visible: root.view === "list"
           width: parent.width
-          height: addButton.implicitHeight
-
-          Text {
-            id: listTitle
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: strings.t("list.title")
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Math.round(Style.font.title * 1.2)
-            font.weight: Font.DemiBold
-          }
-          ConduitDotNumeral {
-            id: count
-            visible: !blank.visible
-            anchors.left: listTitle.right
-            anchors.leftMargin: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
-            slots: String(Math.min(99, root.upCount)).length
-            pitch: Style.space(5)
-            lit: root.foreground
-            text: String(Math.min(99, root.upCount))
-          }
-          Text {
-            visible: !blank.visible
-            anchors.left: count.right
-            anchors.leftMargin: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: strings.t("list.ofRunning").arg(Commons.I18n.formatNumber(root.tunnels.length))
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-          }
+          title: strings.t("list.title")
+          status: blank.needed ? "" : strings.t("list.count").arg(Commons.I18n.formatNumber(root.upCount)).arg(Commons.I18n.formatNumber(root.tunnels.length))
+          foreground: root.foreground
+          fontFamily: root.fontFamily
 
           ConduitIconButton {
-            id: addButton
-            anchors.right: parent.right
-            anchors.rightMargin: -(width - Style.space(18)) / 2
-            anchors.verticalCenter: parent.verticalCenter
             icon: "plus"
             tooltipText: strings.t("tip.add")
             foreground: root.foreground
@@ -699,196 +656,95 @@ Panel {
           }
         }
 
-        Text {
-          id: statusMessage
-          visible: root.view === "list" && root.statusText !== ""
-          onTextChanged: if (text !== "") statusFade.restart()
-          NumberAnimation { id: statusFade; target: statusMessage; property: "opacity"; from: 0; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
-          textFormat: Text.PlainText
+        Item {
+          visible: root.view === "list" && blank.needed
           width: parent.width
-          wrapMode: Text.WordWrap
-          color: root.foreground
-          font.bold: root.statusError
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: root.statusText
+          height: blank.implicitHeight
+
+          ConduitSurface { anchors.fill: parent; foreground: root.foreground }
+          ConduitEmptyState {
+            id: blank
+            readonly property bool needed: !root.loaded || root.tunnels.length === 0
+            onVisibleChanged: actionFocused = false
+            width: parent.width
+            kind: root.loaded ? "empty" : "loading"
+            glyph: "0"
+            title: root.loaded ? strings.t("list.emptyTitle") : strings.t("list.loading")
+            hint: strings.t("list.emptyHint")
+            actionText: strings.t("list.add")
+            ambient: root.opened
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onAction: root.openEdit("")
+          }
         }
 
-        ConduitEmptyState {
-          id: blank
-          onVisibleChanged: actionFocused = false
-          visible: root.view === "list" && (!root.loaded || root.tunnels.length === 0)
-          width: parent.width
-          kind: root.loaded ? "empty" : "loading"
-          icon: "tunnel"
-          title: root.loaded ? strings.t("list.emptyTitle") : strings.t("list.loading")
-          hint: strings.t("list.emptyHint")
-          actionText: strings.t("list.add")
-          ambient: root.opened
-          foreground: root.foreground
-          fontFamily: root.fontFamily
-          onAction: root.openEdit("")
-        }
-
-        Flickable {
+        ListView {
           id: list
-          visible: root.view === "list" && !blank.visible
-          // The hover fill reaches 12 px past the text, so the list does too.
-          x: -Style.space(12)
-          width: parent.width + Style.space(24)
-          height: Math.min(contentHeight, Style.space(432))
-          contentHeight: rows.implicitHeight
+          visible: root.view === "list" && !blank.needed
+          width: parent.width
+          // What the header and the message below leave of the popup.
+          height: Math.min(contentHeight, Style.space(522) - listHeader.height - column.spacing
+            - (message.visible ? message.height + column.spacing : 0))
           clip: true
           boundsBehavior: Flickable.StopAtBounds
+          // A count, not the array, so a poll does not rebuild the rows.
+          model: root.items.length
 
-          // Scroll just enough to show a row the keyboard moved to.
-          function reveal(item) {
-            if (item.y < contentY) contentY = item.y
-            else if (item.y + item.height > contentY + height) contentY = item.y + item.height - height
-          }
+          delegate: Item {
+            id: slot
+            required property int index
+            readonly property var item: root.items[index] || ({ id: "", first: true, last: true })
+            readonly property var tunnel: root.tunnelById(item.id)
+            readonly property string st: tunnel ? root.stateOfId(tunnel.id) : "down"
+            readonly property bool fault: tunnel !== null && root.isProblem(tunnel)
+            readonly property bool working: tunnel !== null && (root.busyId === tunnel.id || st === "connecting")
+            readonly property int gap: item.first && index > 0 ? Style.space(6) : 0
+            readonly property bool selected: tunnel !== null && root.cursorId === tunnel.id
+            onSelectedChanged: if (selected) list.positionViewAtIndex(index, ListView.Contain)
 
-          Column {
-            id: rows
-            x: Style.space(12)
-            width: list.width - Style.space(24)
+            width: ListView.view.width
+            height: gap + row.implicitHeight
 
-            Repeater {
-              // A count, not the array, so a poll does not rebuild the rows.
-              model: root.items.length
+            ConduitRow {
+              id: row
+              y: slot.gap
+              width: parent.width
+              height: implicitHeight
+              first: slot.item.first
+              last: slot.item.last
+              title: slot.tunnel ? slot.tunnel.name : ""
+              // What went wrong is read in full; everything else is one line.
+              mark: slot.fault ? (slot.st === "connecting" ? "connecting" : "alert") : ""
+              ambient: root.opened
+              detail: slot.fault ? root.detailOf(slot.tunnel) : ""
+              wrapDetail: slot.fault
+              meta: slot.tunnel && !slot.fault ? root.detailOf(slot.tunnel) : ""
+              checked: slot.st === "up" || slot.st === "connecting"
+              busy: slot.working
+              selected: slot.selected
+              foreground: root.foreground
+              signal: root.urgent
+              fontFamily: root.fontFamily
+              onClicked: root.openEdit(slot.item.id)
+              onToggled: root.toggleTunnel(slot.tunnel)
 
-              delegate: Item {
-                id: row
-                required property int index
-                readonly property var item: root.items[index] || ({ type: "row", id: "" })
-                readonly property bool label: item.type === "section"
-                readonly property var tunnel: label ? null : root.tunnelById(item.id)
-                readonly property string st: tunnel ? root.stateOfId(tunnel.id) : "down"
-                readonly property var info: tunnel ? root.detailOf(tunnel) : ({ text: "", address: "" })
-                readonly property bool fault: tunnel !== null && root.isProblem(tunnel)
-                readonly property bool busy: tunnel !== null && (root.busyId === tunnel.id || st === "connecting")
-                readonly property bool selected: tunnel !== null && root.cursorId === tunnel.id
-                readonly property bool hot: tunnel !== null && (hover.hovered || selected)
-                onSelectedChanged: if (selected) list.reveal(row)
-
-                width: rows.width
-                height: label ? (index === 0 ? Style.space(24) : Style.space(42)) : Math.max(Style.space(48), body.implicitHeight + Style.space(12))
-
-                ConduitSectionLabel {
-                  visible: row.label
-                  anchors.bottom: parent.bottom
-                  text: row.label ? strings.t("section." + row.item.name) : ""
-                  foreground: root.foreground
-                  font.family: root.fontFamily
-                }
-
-                Rectangle {
-                  visible: !row.label
-                  anchors.fill: parent
-                  anchors.leftMargin: -Style.space(12)
-                  anchors.rightMargin: -Style.space(12)
-                  radius: Style.space(12)
-                  color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, row.hot ? 0.07 : 0)
-                  Behavior on color { ColorAnimation { duration: Style.duration(90) } }
-                }
-
-                HoverHandler { id: hover }
-                MouseArea {
-                  anchors.fill: parent
-                  enabled: !row.label
-                  onClicked: root.openEdit(row.item.id)
-                }
-
-                // The fault light sits in the margin, so every name starts at the same edge.
-                ConduitStatusLED {
-                  visible: row.fault
-                  x: -Style.space(12)
-                  anchors.verticalCenter: parent.verticalCenter
-                  size: Style.space(9)
-                  ink: root.foreground
-                  signal: root.urgent
-                  state_: row.st === "connecting" ? "connecting" : "fault"
-                  ambient: root.opened
-                }
-
-                Column {
-                  id: body
-                  visible: !row.label
-                  anchors.left: parent.left
-                  anchors.right: controls.left
-                  anchors.rightMargin: Style.space(12)
-                  anchors.verticalCenter: parent.verticalCenter
-
-                  Text {
-                    textFormat: Text.PlainText
-                    width: parent.width
-                    elide: Text.ElideRight
-                    text: row.tunnel ? row.tunnel.name : ""
-                    color: root.foreground
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    font.weight: Font.Medium
-                  }
-                  Row {
-                    width: parent.width
-                    Text {
-                      id: words
-                      textFormat: Text.PlainText
-                      // What went wrong is read in full; everything else stays on one line.
-                      width: row.fault ? parent.width : Math.min(implicitWidth, parent.width - address.width)
-                      wrapMode: row.fault ? Text.WordWrap : Text.NoWrap
-                      maximumLineCount: row.fault ? 3 : 1
-                      elide: Text.ElideRight
-                      text: row.info.text
-                      color: row.fault ? root.foreground : root.dim
-                      font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
-                    }
-                    Text {
-                      id: address
-                      textFormat: Text.PlainText
-                      text: row.info.address === "" ? "" : (words.text === "" ? "" : " · ") + row.info.address
-                      width: implicitWidth
-                      color: root.dim
-                      font.family: root.monoFamily
-                      font.pixelSize: Style.font.bodySmall
-                    }
-                  }
-                }
-
-                Row {
-                  id: controls
-                  anchors.right: parent.right
-                  anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(6)
-
-                  // A row shows its switch; copy and settings come with hover or the keyboard.
-                  ConduitIconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: row.hot && row.st === "up"
-                    icon: "copy"
-                    tooltipText: strings.t("tip.copy")
-                    foreground: root.foreground
-                    fontFamily: root.fontFamily
-                    onClicked: root.copyAddress(row.tunnel)
-                  }
-                  ConduitIconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: row.hot
-                    icon: "gear"
-                    tooltipText: strings.t("tip.settings")
-                    foreground: root.foreground
-                    fontFamily: root.fontFamily
-                    onClicked: root.openEdit(row.tunnel.id)
-                  }
-                  ConduitSwitch {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !row.label
-                    checked: row.st === "up" || row.st === "connecting"
-                    busy: row.busy
-                    foreground: root.foreground
-                    onToggled: root.toggleTunnel(row.tunnel)
-                  }
-                }
+              ConduitIconButton {
+                visible: slot.st === "up"
+                size: Style.space(26)
+                icon: "copy"
+                tooltipText: strings.t("tip.copy")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.copyAddress(slot.tunnel)
+              }
+              ConduitIconButton {
+                size: Style.space(26)
+                icon: "gear"
+                tooltipText: strings.t("tip.settings")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.openEdit(slot.item.id)
               }
             }
           }
@@ -896,264 +752,137 @@ Panel {
 
         // ================= add / edit view =================
 
-        Row {
+        ConduitHeader {
           visible: root.view === "edit"
-          x: -Style.space(9)
-          width: parent.width + Style.space(18)
-          spacing: Style.space(6)
-
-          ConduitIconButton {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: "back"
-            tooltipText: strings.t("tip.back")
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onClicked: root.closeEdit()
-          }
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            width: parent.width - Style.space(40)
-            elide: Text.ElideRight
-            text: root.editId !== "" && root.tunnelById(root.editId) ? root.tunnelById(root.editId).name : strings.t("form.titleNew")
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.title
-            font.weight: Font.DemiBold
-          }
+          width: parent.width
+          title: root.editId !== "" && root.tunnelById(root.editId) ? root.tunnelById(root.editId).name : strings.t("form.titleNew")
+          backText: strings.t("tip.back")
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          onBack: root.closeEdit()
         }
 
         Column {
           visible: root.view === "edit"
           width: parent.width
+          enabled: !root.saving
 
-          ConduitSectionLabel {
-            text: strings.t("form.connection")
+          ConduitFieldRow {
+            id: nameRow
+            width: parent.width
+            last: false
+            label: strings.t("form.name")
+            placeholderText: strings.t("form.namePlaceholder")
             foreground: root.foreground
-            font.family: root.fontFamily
+            fontFamily: root.fontFamily
+            onAccepted: serverRow.field.forceActiveFocus()
+            onEscaped: root.closeEdit()
           }
-          Item {
+          ConduitFieldRow {
+            id: serverRow
             width: parent.width
-            height: Style.space(48)
-            Text {
-              id: nameFieldLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(96)
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-              text: strings.t("form.name")
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-            ConduitField {
-              id: nameField
-              anchors.left: nameFieldLabel.right
-              anchors.leftMargin: Style.space(12)
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              enabled: !root.saving
-              foreground: root.foreground
-              font.pixelSize: Style.font.body
-              horizontalPadding: Style.spacing.controlGap
-              verticalPadding: Style.spacing.controlPaddingY
-              Keys.onEscapePressed: root.closeEdit()
-              font.family: root.fontFamily
-              placeholderText: strings.t("form.namePlaceholder")
-              onAccepted: serverField.forceActiveFocus()
+            first: false
+            last: false
+            label: strings.t("form.server")
+            placeholderText: strings.t("form.serverPlaceholder")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onAccepted: localRow.field.forceActiveFocus()
+            onEscaped: root.closeEdit()
+            // A whole ssh command pasted here fills in every field.
+            onTextChanged: {
+              if (Model.looksLikeSsh(text)) root.applyPaste(text)
+              else if (root.pasteError) { root.formError = ""; root.pasteError = false }
             }
           }
-          Item {
+          ConduitFieldRow {
+            id: localRow
             width: parent.width
-            height: Style.space(48)
-            Text {
-              id: serverFieldLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(96)
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-              text: strings.t("form.server")
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-            ConduitField {
-              id: serverField
-              anchors.left: serverFieldLabel.right
-              anchors.leftMargin: Style.space(12)
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              enabled: !root.saving
-              foreground: root.foreground
-              font.pixelSize: Style.font.body
-              horizontalPadding: Style.spacing.controlGap
-              verticalPadding: Style.spacing.controlPaddingY
-              Keys.onEscapePressed: root.closeEdit()
-              font.family: root.monoFamily
-              placeholderText: strings.t("form.serverPlaceholder")
-              onAccepted: localField.forceActiveFocus()
-              // A whole ssh command pasted here fills in every field.
-              onTextChanged: {
-                if (Model.looksLikeSsh(text)) root.applyPaste(text)
-                else if (root.pasteError) { root.formError = ""; root.pasteError = false }
-              }
-            }
-          }
-          Item {
-            width: parent.width
-            height: Style.space(48)
-            Text {
-              id: localFieldLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(96)
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-              text: strings.t("form.localPort")
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-            ConduitField {
-              id: localField
-              anchors.left: localFieldLabel.right
-              anchors.leftMargin: Style.space(12)
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              enabled: !root.saving
-              foreground: root.foreground
-              font.pixelSize: Style.font.body
-              horizontalPadding: Style.spacing.controlGap
-              verticalPadding: Style.spacing.controlPaddingY
-              Keys.onEscapePressed: root.closeEdit()
-              font.family: root.monoFamily
-              placeholderText: "5432"
-              inputMethodHints: Qt.ImhDigitsOnly
-              maximumLength: 5
-              onAccepted: hostField.forceActiveFocus()
-            }
+            first: false
+            last: false
+            label: strings.t("form.localPort")
+            placeholderText: "5432"
+            inputMethodHints: Qt.ImhDigitsOnly
+            maximumLength: 5
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onAccepted: hostRow.field.forceActiveFocus()
+            onEscaped: root.closeEdit()
           }
           // Remote host and port share a line: host and port, as ssh writes them.
-          Item {
+          ConduitFieldRow {
+            id: hostRow
             width: parent.width
-            height: Style.space(48)
-            Text {
-              id: remoteLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(96)
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
-              text: strings.t("form.remote")
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-            ConduitField {
-              id: hostField
-              anchors.left: remoteLabel.right
-              anchors.leftMargin: Style.space(12)
-              anchors.right: portField.left
-              anchors.rightMargin: Style.space(12)
-              anchors.verticalCenter: parent.verticalCenter
-              enabled: !root.saving
-              placeholderText: strings.t("form.remoteHostPlaceholder")
-              foreground: root.foreground
-              font.family: root.monoFamily
-              font.pixelSize: Style.font.body
-              horizontalPadding: Style.spacing.controlGap
-              verticalPadding: Style.spacing.controlPaddingY
-              onAccepted: portField.forceActiveFocus()
-              Keys.onEscapePressed: root.closeEdit()
-            }
+            first: false
+            label: strings.t("form.remote")
+            placeholderText: strings.t("form.remoteHostPlaceholder")
+            childFocus: portField.activeFocus
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onAccepted: portField.forceActiveFocus()
+            onEscaped: root.closeEdit()
+
             ConduitField {
               id: portField
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(84)
-              enabled: !root.saving
+              bare: true
+              width: Style.space(51)
+              height: parent.height
+              horizontalPadding: 0
               placeholderText: "5432"
               inputMethodHints: Qt.ImhDigitsOnly
               maximumLength: 5
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.subtitle
               foreground: root.foreground
-              font.family: root.monoFamily
-              font.pixelSize: Style.font.body
-              horizontalPadding: Style.spacing.controlGap
-              verticalPadding: Style.spacing.controlPaddingY
               onAccepted: root.saveForm(true)
               Keys.onEscapePressed: root.closeEdit()
             }
           }
         }
 
-        Text {
-          visible: root.view === "edit" && root.summaryText() !== ""
-          textFormat: Text.PlainText
+        // What is wrong with the form, what a pasted command filled in, or what will be forwarded.
+        ConduitMessage {
+          id: message
+          visible: text !== "" && (root.view === "edit" || !blank.needed)
           width: parent.width
-          wrapMode: Text.WordWrap
-          color: root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: root.summaryText()
-        }
-
-        Text {
-          id: formErrorMessage
-          visible: root.view === "edit" && root.formError !== ""
-          onTextChanged: if (text !== "") formErrorFade.restart()
-          NumberAnimation { id: formErrorFade; target: formErrorMessage; property: "opacity"; from: 0; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
-          textFormat: Text.PlainText
-          width: parent.width
-          wrapMode: Text.WordWrap
-          color: root.foreground
-          font.bold: true
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: root.formError
-        }
-
-        Text {
-          visible: root.view === "edit" && root.formNote !== ""
-          textFormat: Text.PlainText
-          width: parent.width
-          wrapMode: Text.WordWrap
-          color: root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: root.formNote
+          text: root.view === "list" ? root.statusText
+            : root.formError !== "" ? root.formError : root.formNote !== "" ? root.formNote : root.summaryText()
+          error: root.view === "list" ? root.statusError : root.formError !== ""
+          foreground: root.foreground
+          signal: root.urgent
+          fontFamily: root.fontFamily
         }
 
         Column {
           visible: root.view === "edit"
           width: parent.width
-          spacing: Style.space(12)
 
-        ConduitToggleRow {
-          width: parent.width
-          title: strings.t("form.pw.title")
-          subtitle: root.askPasswordForm ? strings.t("form.pw.on") : strings.t("form.pw.off")
-          checked: root.askPasswordForm
-          foreground: root.foreground
-          fontFamily: root.fontFamily
-          onToggled: {
-            root.askPasswordForm = !root.askPasswordForm
-            if (root.askPasswordForm) root.autostartForm = false
+          ConduitToggleRow {
+            surface: true
+            last: root.askPasswordForm
+            width: parent.width
+            title: strings.t("form.pw.title")
+            subtitle: root.askPasswordForm ? strings.t("form.pw.on") : strings.t("form.pw.off")
+            checked: root.askPasswordForm
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onToggled: {
+              root.askPasswordForm = !root.askPasswordForm
+              if (root.askPasswordForm) root.autostartForm = false
+            }
           }
-        }
-
-        ConduitToggleRow {
-          visible: !root.askPasswordForm
-          width: parent.width
-          title: strings.t("form.auto.title")
-          subtitle: root.autostartForm ? strings.t("form.auto.on") : strings.t("form.auto.off")
-          checked: root.autostartForm
-          foreground: root.foreground
-          fontFamily: root.fontFamily
-          onToggled: root.autostartForm = !root.autostartForm
-        }
-
+          ConduitToggleRow {
+            surface: true
+            first: false
+            visible: !root.askPasswordForm
+            width: parent.width
+            title: strings.t("form.auto.title")
+            subtitle: root.autostartForm ? strings.t("form.auto.on") : strings.t("form.auto.off")
+            checked: root.autostartForm
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onToggled: root.autostartForm = !root.autostartForm
+          }
         }
 
         // Delete sits apart on the left as quiet text; the save buttons share its line.
@@ -1164,6 +893,7 @@ Panel {
 
           ConduitButton {
             anchors.left: parent.left
+            anchors.leftMargin: Style.space(3)
             anchors.verticalCenter: parent.verticalCenter
             visible: root.editId !== ""
             quiet: true
@@ -1176,7 +906,7 @@ Panel {
           Row {
             id: saveActions
             anchors.right: parent.right
-            spacing: Style.space(12)
+            spacing: Style.space(6)
 
             ConduitButton {
               text: strings.t("form.save")

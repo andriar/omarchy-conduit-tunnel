@@ -14,7 +14,7 @@ Part of the **Conduit** family, with [Conduit VPN](https://github.com/andriar/om
 
 <table>
   <tr>
-    <td align="center"><img src="docs/list.png" alt="The tunnel list: one tunnel that needs attention with the reason, one running with its time online and address, one not running" width="420"></td>
+    <td align="center"><img src="docs/list.png" alt="The tunnel list: one tunnel that needs attention with the reason, one running with its port and time online, one not running" width="420"></td>
     <td align="center"><img src="docs/edit.png" alt="Editing a tunnel: name, SSH server, local port, remote host and port, with a summary line and a delete button" width="420"></td>
   </tr>
   <tr>
@@ -27,7 +27,7 @@ The screenshots use made-up names and addresses.
 
 ## Features
 
-- **One list of tunnels** with live status: `Connected · 127.0.0.1:5432 · 11 min`.
+- **One list of tunnels** with live status: `:5432 · Up 11 min`.
 - **Start and stop** with a switch, or from the command line and keybindings (see below).
 - **Add, edit and delete** tunnels in the popup: a name, the SSH server, a local port, and the remote host and port.
 - **Paste an ssh command**: paste a whole `ssh -L 5433:db.example:5432 user@bastion` line into the *SSH server* field and every field fills itself in (see [Pasting an ssh command](#pasting-an-ssh-command)).
@@ -81,7 +81,7 @@ omarchy plugin enable io.github.andriar.conduit-tunnel
    By keyboard: Up and Down choose a tunnel, Enter switches it, Right opens its settings, `c` copies its address, `a` adds one.
 2. **+** adds a tunnel. Fill in a name, the SSH server (`user@host` or a `Host` from `~/.ssh/config`), the local port to listen on, and the host and port to reach from the SSH server. Press **Save & Start**.
 3. The switch starts and stops a tunnel. Point your database client at `127.0.0.1:<local port>`.
-4. The gear edits or deletes a tunnel, and holds the **Start automatically** switch.
+4. Click a tunnel, or its sliders icon, to edit or delete it. The form also holds the **Start automatically** switch.
 
 **First connection to a server.** The widget never accepts an unknown host key for you. If the row says the host key is not trusted, run `ssh user@host` once in a terminal, answer `yes`, and start the tunnel again.
 
